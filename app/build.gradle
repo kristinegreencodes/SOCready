@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.kristinegreen.socready'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.kristinegreen.socready'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '1')
+        versionName "1.0." + (System.getenv('BUILD_NUMBER') ?: '1')
+    }
+
+    // Fixed personal signing key so new versions install over old ones
+    // (your progress is kept when you update).
+    signingConfigs {
+        release {
+            storeFile file('socready.keystore')
+            storePassword '8371c834de7ce3d5e853'
+            keyAlias 'socready'
+            keyPassword '8371c834de7ce3d5e853'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
