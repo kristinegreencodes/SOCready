@@ -1,0 +1,60 @@
+{
+  "name": "socready",
+  "productName": "SOCready",
+  "version": "1.0.0",
+  "description": "SOC analyst training, alert simulator and interview prep",
+  "main": "main.js",
+  "author": "Kristine Green <kristinegreencodes@users.noreply.github.com>",
+  "homepage": "https://github.com/kristinegreencodes/SOCready",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "copy-www": "rm -rf www && cp -r ../app/src/main/assets/www ./www",
+    "start": "npm run copy-www && electron .",
+    "dist": "npm run copy-www && electron-builder --linux deb AppImage --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.kristinegreen.socready",
+    "productName": "SOCready",
+    "executableName": "socready",
+    "artifactName": "SOCready.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Education",
+      "synopsis": "SOC analyst training and interview prep",
+      "maintainer": "Kristine Green"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "speech-dispatcher | espeak-ng | espeak"
+      ],
+      "recommends": [
+        "espeak-ng"
+      ]
+    },
+    "publish": []
+  }
+}

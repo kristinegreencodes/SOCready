@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Android and Linux apps
 
 on:
   push:
@@ -24,14 +24,51 @@ jobs:
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: gradle :app:assembleRelease --no-daemon --stacktrace
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk SOCready.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk SOCready.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: SOCready.apk
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build .deb and AppImage
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm version 1.0.${{ github.run_number }} --no-git-tag-version --allow-same-version
+          npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            desktop/dist/SOCready.deb
+            desktop/dist/SOCready.AppImage
+
+  release:
+    needs: [apk, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: SOCready v1.0.${{ github.run_number }}
           body: |
-            SOC analyst training, alert simulator and interview prep. Download **SOCready.apk** and open it on your Android phone.
-          files: SOCready.apk
+            SOC analyst training, alert simulator and interview prep.
+            - **Android:** download **SOCready.apk** and open it on your phone.
+            - **Linux (Ubuntu/Debian/Mint):** download **SOCready.deb**, then run `sudo apt install ./SOCready.deb`. SOCready appears in your app menu.
+            - **Any Linux:** download **SOCready.AppImage**, run `chmod +x SOCready.AppImage`, then double-click it.
+          files: |
+            SOCready.apk
+            SOCready.deb
+            SOCready.AppImage
           make_latest: true

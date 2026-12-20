@@ -13,3 +13,7 @@ All alerts are fictional. Works offline.
 Every push to `main` builds the APK (GitHub Actions) and publishes it under **Releases**.
 
 Content lives in `app/src/main/assets/www/`: lessons in `content1-3.js`, practice bank and decks in `content4.js`, alerts in `cases.js`, interview questions in `interview.js`.
+
+## Linux version
+
+`desktop/` wraps the same app in Electron. Each build also publishes **SOCready.deb** (Ubuntu, Debian, Mint) and **SOCready.AppImage** (any Linux). Read-aloud uses speech-dispatcher or espeak-ng. Press **Esc** to go back.
