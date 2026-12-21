@@ -17,6 +17,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private WebView web;
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
+    private String pendingText = null;
+    private float pendingRate = 1f;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,14 +50,28 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     public void onInit(int status) {
         if (status == TextToSpeech.SUCCESS) {
+            // Use the phone's default speech engine. Prefer US English, then any English, then the phone's language.
             int r = tts.setLanguage(Locale.US);
-            ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) r = tts.setLanguage(Locale.ENGLISH);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.getDefault());
+            ttsReady = true;
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) { }
                 @Override public void onDone(String id) { notifyJs("onTtsDone"); }
                 @Override public void onError(String id) { notifyJs("onTtsDone"); }
             });
+            // Read the card that opened while the engine was still starting.
+            String t; float rt;
+            synchronized (this) { t = pendingText; rt = pendingRate; pendingText = null; }
+            if (t != null) say(t, rt);
+        } else {
+            notifyJs("onTtsDone");
         }
+    }
+
+    private void say(String text, float rate) {
+        tts.setSpeechRate(Math.max(0.5f, Math.min(2.0f, rate)));
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "u" + System.currentTimeMillis());
     }
 
     private void notifyJs(final String fn) {
@@ -65,18 +81,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private class TtsBridge {
         @JavascriptInterface
-        public boolean isReady() { return ttsReady; }
+        public boolean isReady() { return true; }
 
         @JavascriptInterface
         public void speak(String text, float rate) {
-            if (!ttsReady || text == null) return;
-            tts.setSpeechRate(Math.max(0.5f, Math.min(2.0f, rate)));
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "u" + System.currentTimeMillis());
+            if (text == null) return;
+            if (!ttsReady) { synchronized (MainActivity.this) { pendingText = text; pendingRate = rate; } return; }
+            say(text, rate);
         }
 
         @JavascriptInterface
         public void stop() {
-            if (tts != null) tts.stop();
+            synchronized (MainActivity.this) { pendingText = null; }
+            if (tts != null && ttsReady) tts.stop();
         }
     }
 
@@ -99,7 +116,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onPause() {
         super.onPause();
-        if (tts != null) tts.stop();
+        if (tts != null && ttsReady) tts.stop();
     }
 
     @Override

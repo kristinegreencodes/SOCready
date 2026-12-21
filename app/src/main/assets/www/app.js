@@ -30,6 +30,7 @@
     try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
     for (var k in DEF) if (S[k] === undefined) S[k] = JSON.parse(JSON.stringify(DEF[k]));
     for (var s in DEF.settings) if (S.settings[s] === undefined) S.settings[s] = DEF.settings[s];
+    if (!S.ttsOn2) { S.settings.autoRead = true; S.ttsOn2 = 1; save(); }
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
   function dailyXp() { return S.daily.date === today() ? S.daily.xp : 0; }
@@ -85,6 +86,10 @@
     if (window.AndroidTTS) window.AndroidTTS.stop();
     if (window.DesktopTTS) window.DesktopTTS.stop();
     if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+  function autoSpeak(btn, getText) {
+    if (!S.settings.autoRead) return;
+    setTimeout(function () { if (btn.isConnected && speak(getText())) btn.classList.add('on'); }, 300);
   }
   function speakBtn(getText) {
     var b = document.createElement('button');
@@ -651,7 +656,7 @@
     }, 'case');
     var opened = {}, step = 0, right = 0, started = false, finished = false;
     var head = el('div', 'card', '<div class="arow"><span class="sev" style="background:' + SEVC[c.sev] + '">' + c.sev + '</span><span class="src">' + esc(c.src) + '</span></div><h3 style="font-size:20px;margin:10px 0 8px">' + esc(c.title) + '</h3><div class="alerttxt">' + c.alert + '</div>');
-    var sb = speakBtn(function () { return c.title + '. ' + c.alert; }); sb.style.marginTop = '12px'; head.appendChild(sb);
+    var sb = speakBtn(function () { return c.title + '. ' + c.alert; }); sb.style.marginTop = '12px'; head.appendChild(sb); autoSpeak(sb, function () { return c.title + '. ' + c.alert; });
     sc.appendChild(head);
     title(sc, 'Evidence · tap to open each one');
     c.ev.forEach(function (e, i) {
@@ -677,6 +682,7 @@
       var s = c.steps[step], box = el('div', 'card dec pop');
       box.appendChild(el('div', 'qlab', 'Decision ' + (step + 1) + ' of ' + c.steps.length));
       box.appendChild(el('div', 'q', s.q));
+      if (S.settings.autoRead) setTimeout(function () { speak(s.q + ' ' + s.o.join('. ')); }, 400);
       var opts = el('div', 'opts'), ids = shuffle(s.o.map(function (_, i) { return i; })), btns = [];
       ids.forEach(function (oi) {
         var b = el('button', 'opt', esc(s.o[oi]));
@@ -755,7 +761,7 @@
   function ivOpen(i, c) {
     var sc = subScreen(esc(c[2]), function () { ivList(c); }, 'ivq'), q = IQ[i];
     var h = el('div', 'card', '<div class="qlab">Tier ' + q.t + (q.t === 1 ? '' : '+') + ' question</div><div class="q" style="margin-bottom:12px">' + esc(q.q) + '</div>');
-    h.appendChild(speakBtn(function () { return q.q; })); sc.appendChild(h);
+    var qb = speakBtn(function () { return q.q; }); h.appendChild(qb); sc.appendChild(h); autoSpeak(qb, function () { return q.q; });
     sc.appendChild(el('div', 'card', '<h3>Why they ask</h3><p>' + esc(q.w) + '</p><h3 style="margin-top:16px">How to answer</h3><ul class="how">' + q.h.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'));
     var me = el('div', 'card', '<h3>Your answer</h3><p>Say it out loud first, then write it in your own words. It saves by itself.</p>');
     var ta = el('textarea', 'ta'); ta.rows = 6; ta.placeholder = 'Type your answer here...'; ta.value = S.iv[i] ? S.iv[i].t : '';
@@ -1029,7 +1035,7 @@
     function row(lab, sub, ctl) { var d = document.createElement('div'); d.className = 'set'; d.innerHTML = '<div class="lab">' + lab + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; d.appendChild(ctl); st.appendChild(d); }
     var sw = document.createElement('button'); sw.className = 'switch' + (S.settings.autoRead ? ' on' : '');
     sw.onclick = function () { S.settings.autoRead = !S.settings.autoRead; save(); sw.classList.toggle('on', S.settings.autoRead); };
-    row('Auto read aloud', 'Reads every card when it opens', sw);
+    row('Auto read aloud', 'On by default. Reads cards, alerts and questions as they open', sw);
     var rg = document.createElement('div'); rg.style.display = 'flex'; rg.style.alignItems = 'center'; rg.style.gap = '8px';
     rg.innerHTML = '<input type="range" min="0.5" max="1.6" step="0.1" value="' + S.settings.rate + '"><span style="min-width:34px;color:var(--muted)">' + S.settings.rate.toFixed(1) + 'x</span>';
     var inp = rg.querySelector('input'), lbl = rg.querySelector('span');
